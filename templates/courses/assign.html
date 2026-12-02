@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Assign Course - {{ course.course_code }}{% endblock %}
+{% block page_title %}Course Assignments{% endblock %}
+{% block page_subtitle %}{{ course.course_code }} - {{ course.course_name }} ({{ course.department }}){% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('courses.index') }}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Courses
+    </a>
+</div>
+
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="cms-card p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-person-badge text-primary me-2"></i>Assigned Faculty</h6>
+                <select name="faculty_id" class="form-select mb-3">
+                    <option value="">-- Unassigned --</option>
+                    {% for f in faculty_list %}
+                        <option value="{{ f.id }}" {% if course.faculty_id == f.id %}selected{% endif %}>
+                            {{ f.full_name }} ({{ f.department }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="small text-muted mb-3">
+                    Currently enrolled: <strong>{{ enrolled_ids|length }}</strong> student(s)
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-save me-1"></i>Save Assignments
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="cms-card overflow-hidden">
+                <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="bi bi-mortarboard text-primary me-2"></i>Enroll Students</span>
+                    <span class="text-muted small">Check students to enroll in {{ course.course_code }}</span>
+                </div>
+                <div class="table-responsive" style="max-height: 520px;">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 48px;">Enroll</th>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Sem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td>
+                                    <input class="form-check-input" type="checkbox" name="student_ids"
+                                           value="{{ s.id }}" id="stu_{{ s.id }}"
+                                           {% if s.id in enrolled_ids %}checked{% endif %}>
+                                </td>
+                                <td><code>{{ s.student_code }}</code></td>
+                                <td>
+                                    <label class="form-check-label fw-semibold" for="stu_{{ s.id }}">{{ s.full_name }}</label>
+                                </td>
+                                <td>{{ s.department }}</td>
+                                <td>Sem {{ s.semester }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">No students available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Enter Marks - {{ exam.exam_name }}{% endblock %}
+{% block page_title %}Enter Student Marks{% endblock %}
+{% block page_subtitle %}{{ exam.exam_name }} ({{ exam.course_code }} - {{ exam.course_name }}){% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{{ url_for('exams.index') }}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Exams
+    </a>
+    <div class="small text-muted">
+        Max Marks: <strong>{{ exam.max_marks }}</strong> &bull;
+        Passing Marks: <strong>{{ exam.passing_marks }}</strong> &bull;
+        Grades are calculated automatically on save.
+    </div>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom fw-bold">Enrolled Students ({{ students|length }})</div>
+    {% if students %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Department</th>
+                        <th style="width: 170px;">Marks (0 - {{ exam.max_marks }})</th>
+                        <th>Current Grade</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td><code>{{ s.student_code }}</code></td>
+                        <td class="fw-semibold">{{ s.full_name }}</td>
+                        <td>{{ s.department }}</td>
+                        <td>
+                            <input type="number" step="0.5" min="0" max="{{ exam.max_marks }}"
+                                   name="marks_{{ s.id }}"
+                                   value="{{ s.marks_obtained if s.marks_obtained is not none else '' }}"
+                                   class="form-control form-control-sm" placeholder="Enter marks">
+                        </td>
+                        <td>
+                            {% if s.grade %}
+                                <span class="badge {% if s.status == 'Pass' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                                    {{ s.grade }} ({{ s.status }})
+                                </span>
+                            {% else %}
+                                <span class="text-muted small">Not graded</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ s.id }}" value="{{ s.remarks or '' }}"
+                                   class="form-control form-control-sm" placeholder="Optional note">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-3 px-4 border-top bg-light d-flex justify-content-end gap-2">
+            <a href="{{ url_for('exams.results', exam_id=exam.id) }}" class="btn btn-outline-primary">View Results</a>
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-calculator me-1"></i>Save Marks &amp; Calculate Grades
+            </button>
+        </div>
+    </form>
+    {% else %}
+    <div class="p-5 text-center text-muted">
+        No students are enrolled in {{ exam.course_code }}.
+        <a href="{{ url_for('courses.assign', course_id=exam.course_id) }}" class="d-block mt-2">Enroll students first &rarr;</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

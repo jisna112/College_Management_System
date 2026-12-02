@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Create' }} Fee Invoice - EduPulse CMS{% endblock %}
+{% block page_title %}{{ 'Edit Fee Invoice' if mode == 'edit' else 'Create Fee Invoice' }}{% endblock %}
+{% block page_subtitle %}Assign tuition or semester fee billing to a student{% endblock %}
+
+{% block content %}
+<div class="cms-card p-4" style="max-width: 780px;">
+    <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label fw-semibold">Student *</label>
+                <select name="student_id" class="form-select" required>
+                    <option value="">Select student...</option>
+                    {% for s in students %}
+                        <option value="{{ s.id }}" {% if fee.student_id == s.id %}selected{% endif %}>
+                            {{ s.student_code }} - {{ s.full_name }} ({{ s.department }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please select a student.</div>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Fee Title *</label>
+                <input type="text" name="fee_title" class="form-control"
+                       value="{{ fee.fee_title or '' }}" placeholder="e.g. Semester 4 Tuition Fee" required>
+                <div class="invalid-feedback">Fee title is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Academic Term *</label>
+                <input type="text" name="academic_term" class="form-control"
+                       value="{{ fee.academic_term or '' }}" placeholder="Fall 2026" required>
+                <div class="invalid-feedback">Academic term is required.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Total Amount ($) *</label>
+                <input type="number" step="0.01" min="1" name="total_amount" class="form-control"
+                       value="{{ fee.total_amount or '' }}" placeholder="2500.00" required>
+                <div class="invalid-feedback">Enter a valid amount greater than 0.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Due Date *</label>
+                <input type="date" name="due_date" class="form-control" value="{{ fee.due_date or '' }}" required>
+                <div class="invalid-feedback">Due date is required.</div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-check2-circle me-1"></i>{{ 'Update Fee' if mode == 'edit' else 'Create Fee Invoice' }}
+            </button>
+            <a href="{{ url_for('fees.index') }}" class="btn btn-light border px-4">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

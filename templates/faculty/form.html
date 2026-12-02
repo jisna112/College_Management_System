@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} Faculty - EduPulse CMS{% endblock %}
+{% block page_title %}{{ 'Edit Faculty Member' if mode == 'edit' else 'Add Faculty Member' }}{% endblock %}
+{% block page_subtitle %}Manage faculty profile and assign courses{% endblock %}
+
+{% block content %}
+<div class="cms-card p-4" style="max-width: 900px;">
+    <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Faculty ID *</label>
+                <input type="text" name="faculty_code" class="form-control" maxlength="30"
+                       value="{{ faculty.faculty_code or '' }}" placeholder="FAC2026006" required>
+                <div class="invalid-feedback">Faculty ID is required.</div>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Full Name *</label>
+                <input type="text" name="full_name" class="form-control"
+                       value="{{ faculty.full_name or '' }}" placeholder="Dr. Jane Doe" required>
+                <div class="invalid-feedback">Full name is required.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Email *</label>
+                <input type="email" name="email" class="form-control"
+                       value="{{ faculty.email or '' }}" placeholder="jane.doe@college.edu" required>
+                <div class="invalid-feedback">Valid email is required.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Phone *</label>
+                <input type="text" name="phone" class="form-control"
+                       value="{{ faculty.phone or '' }}" placeholder="+1-555-0199" required>
+                <div class="invalid-feedback">Phone number is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Department *</label>
+                <select name="department" class="form-select" required>
+                    <option value="">Select department...</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept }}" {% if faculty.department == dept %}selected{% endif %}>{{ dept }}</option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Department is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Designation *</label>
+                <input type="text" name="designation" class="form-control"
+                       value="{{ faculty.designation or '' }}" placeholder="Professor / Lecturer" required>
+                <div class="invalid-feedback">Designation is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Qualification *</label>
+                <input type="text" name="qualification" class="form-control"
+                       value="{{ faculty.qualification or '' }}" placeholder="Ph.D. in Computer Science" required>
+                <div class="invalid-feedback">Qualification is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Hire Date *</label>
+                <input type="date" name="hire_date" class="form-control"
+                       value="{{ faculty.hire_date or '' }}" required>
+                <div class="invalid-feedback">Hire date is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Status *</label>
+                <select name="status" class="form-select" required>
+                    {% for st in ['Active', 'On Leave', 'Inactive'] %}
+                        <option value="{{ st }}" {% if faculty.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-12 mt-4">
+                <label class="form-label fw-semibold">Assign Courses (Optional)</label>
+                <div class="border rounded p-3 bg-light">
+                    <div class="row g-2">
+                        {% for c in courses %}
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="course_ids" value="{{ c.id }}"
+                                       id="course_{{ c.id }}" {% if c.id in selected_courses %}checked{% endif %}>
+                                <label class="form-check-label" for="course_{{ c.id }}">
+                                    <strong>{{ c.course_code }}</strong> - {{ c.course_name }}
+                                </label>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="col-12 text-muted small">No courses created yet.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-check2-circle me-1"></i>{{ 'Update Faculty' if mode == 'edit' else 'Save Faculty' }}
+            </button>
+            <a href="{{ url_for('faculty.index') }}" class="btn btn-light border px-4">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

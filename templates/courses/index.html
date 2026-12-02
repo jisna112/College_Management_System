@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Courses - EduPulse CMS{% endblock %}
+{% block page_title %}Course Management{% endblock %}
+{% block page_subtitle %}Create courses, assign instructors, and enroll students{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold text-muted">Search Courses</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Course code, title, or faculty">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Department</label>
+            <select name="department" class="form-select">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                    <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+            <a href="{{ url_for('courses.index') }}" class="btn btn-outline-secondary">Reset</a>
+            <a href="{{ url_for('courses.add') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Add</a>
+        </div>
+    </form>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Courses Catalog ({{ courses|length }})</span>
+        <a href="{{ url_for('courses.add') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>New Course
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Course Name</th>
+                    <th>Department</th>
+                    <th>Credits / Sem</th>
+                    <th>Faculty Instructor</th>
+                    <th>Enrolled</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in courses %}
+                <tr>
+                    <td><code>{{ c.course_code }}</code></td>
+                    <td>
+                        <div class="fw-semibold">{{ c.course_name }}</div>
+                        {% if c.description %}
+                            <small class="text-muted">{{ c.description[:60] }}{% if c.description|length > 60 %}...{% endif %}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ c.department }}</td>
+                    <td>{{ c.credits }} Cr &bull; Sem {{ c.semester }}</td>
+                    <td>
+                        {% if c.faculty_name %}
+                            <span class="fw-medium">{{ c.faculty_name }}</span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-primary-subtle text-primary">{{ c.enrolled_count }} students</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('courses.assign', course_id=c.id) }}" class="btn btn-sm btn-outline-primary" title="Assign Students & Faculty">
+                            <i class="bi bi-people"></i> Assign
+                        </a>
+                        <a href="{{ url_for('courses.edit', course_id=c.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-action="{{ url_for('courses.delete', course_id=c.id) }}"
+                                data-name="{{ c.course_code }} - {{ c.course_name }}" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No courses found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

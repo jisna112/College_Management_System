@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}All Results & Grades - EduPulse CMS{% endblock %}
+{% block page_title %}Results &amp; Grades Directory{% endblock %}
+{% block page_subtitle %}Filter examination outcomes across courses, students, and grades{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Examination</label>
+            <select name="exam_id" class="form-select">
+                <option value="">All Examinations</option>
+                {% for e in exams %}
+                    <option value="{{ e.id }}" {% if selected_exam_id == e.id %}selected{% endif %}>
+                        {{ e.course_code }} - {{ e.exam_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Student</label>
+            <select name="student_id" class="form-select">
+                <option value="">All Students</option>
+                {% for s in students %}
+                    <option value="{{ s.id }}" {% if selected_student_id == s.id %}selected{% endif %}>
+                        {{ s.student_code }} - {{ s.full_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">Grade</label>
+            <select name="grade" class="form-select">
+                <option value="">All</option>
+                {% for g in ['A+', 'A', 'B+', 'B', 'C', 'D', 'F'] %}
+                    <option value="{{ g }}" {% if selected_grade == g %}selected{% endif %}>{{ g }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('exams.all_results') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom fw-bold">Examination Results ({{ results|length }})</div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Examination</th>
+                    <th>Course</th>
+                    <th>Marks</th>
+                    <th>%</th>
+                    <th>Grade</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('students.view', student_id=r.student_id) }}" class="fw-semibold text-decoration-none">
+                            {{ r.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ r.student_code }}</div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('exams.results', exam_id=r.exam_id) }}" class="text-decoration-none fw-medium">
+                            {{ r.exam_name }}
+                        </a>
+                        <div class="small text-muted">{{ r.exam_date }}</div>
+                    </td>
+                    <td><code>{{ r.course_code }}</code></td>
+                    <td>{{ r.marks_obtained }} / {{ r.max_marks }}</td>
+                    <td>{{ r.percentage }}%</td>
+                    <td><span class="badge bg-primary-subtle text-primary">{{ r.grade }}</span></td>
+                    <td>
+                        <span class="badge {% if r.status == 'Pass' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                            {{ r.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No results matched your criteria.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

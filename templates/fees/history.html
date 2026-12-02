@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Payment History - EduPulse CMS{% endblock %}
+{% block page_title %}Payment History{% endblock %}
+{% block page_subtitle %}Complete transaction ledger across all student fee payments{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold text-muted">Search Transactions</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Student name, ID, reference, or fee title">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Payment Method</label>
+            <select name="method" class="form-select">
+                <option value="">All Methods</option>
+                {% for m in ['Bank Transfer', 'Card', 'UPI', 'Cash', 'Cheque'] %}
+                    <option value="{{ m }}" {% if selected_method == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('fees.history') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span class="fw-bold">Transactions ({{ payments|length }})</span>
+        <span class="badge bg-success-subtle text-success fs-6">
+            Total Shown: ${{ "{:,.2f}".format(total_shown) }}
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Student</th>
+                    <th>Fee Title</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td>{{ p.payment_date }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ p.full_name }}</div>
+                        <small class="text-muted">{{ p.student_code }}</small>
+                    </td>
+                    <td>
+                        <div>{{ p.fee_title }}</div>
+                        <small class="text-muted">{{ p.academic_term }}</small>
+                    </td>
+                    <td><span class="badge bg-primary-subtle text-primary">{{ p.payment_method }}</span></td>
+                    <td class="small">{{ p.reference_no or '-' }}</td>
+                    <td class="text-end fw-bold text-success">${{ "{:,.2f}".format(p.amount) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-5">No payment records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

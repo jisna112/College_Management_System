@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} - Student Profile{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block page_subtitle %}{{ student.student_code }} &bull; {{ student.department }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{{ url_for('students.index') }}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Students
+    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('students.edit', student_id=student.id) }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Edit Profile
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Personal Details Card -->
+    <div class="col-lg-4">
+        <div class="cms-card p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="cms-avatar-sm" style="width: 52px; height: 52px; font-size: 1.25rem;">
+                    {{ student.full_name[0]|upper }}
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-0">{{ student.full_name }}</h5>
+                    <span class="text-muted small">{{ student.student_code }}</span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <span class="badge bg-primary-subtle text-primary">{{ student.department }}</span>
+                <span class="badge bg-light text-dark border">Semester {{ student.semester }}</span>
+                <span class="badge {% if student.status == 'Active' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                    {{ student.status }}
+                </span>
+            </div>
+
+            <dl class="row small mb-0">
+                <dt class="col-4 text-muted">Email</dt>
+                <dd class="col-8">{{ student.email }}</dd>
+
+                <dt class="col-4 text-muted">Phone</dt>
+                <dd class="col-8">{{ student.phone }}</dd>
+
+                <dt class="col-4 text-muted">Enrolled</dt>
+                <dd class="col-8">{{ student.enrollment_date }}</dd>
+
+                <dt class="col-4 text-muted">Address</dt>
+                <dd class="col-8">{{ student.address }}</dd>
+
+                <dt class="col-4 text-muted">Attendance</dt>
+                <dd class="col-8 fw-bold text-primary">{{ overall_att_pct }}%</dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- Courses & Attendance -->
+    <div class="col-lg-8">
+        <div class="cms-card overflow-hidden mb-4">
+            <div class="px-4 py-3 border-bottom fw-bold">Enrolled Courses &amp; Attendance</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Course Name</th>
+                            <th>Instructor</th>
+                            <th>Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in enrolled_courses %}
+                        {% set att = (attendance_summary | selectattr('course_code', 'equalto', c.course_code) | list | first) %}
+                        <tr>
+                            <td><code>{{ c.course_code }}</code></td>
+                            <td class="fw-semibold">{{ c.course_name }}</td>
+                            <td>{{ c.faculty_name or 'Unassigned' }}</td>
+                            <td>
+                                {% if att and att.total_classes > 0 %}
+                                    {% set pct = (((att.present_count + att.late_count) / att.total_classes) * 100) | round(1) %}
+                                    <span class="badge {% if pct >= 75 %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                                        {{ pct }}% ({{ att.present_count + att.late_count }}/{{ att.total_classes }})
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted small">No records</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">Not enrolled in any courses yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Exam Results -->
+        <div class="cms-card overflow-hidden mb-4">
+            <div class="px-4 py-3 border-bottom fw-bold">Examination Results</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Course</th>
+                            <th>Marks</th>
+                            <th>Grade</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in results %}
+                        <tr>
+                            <td class="fw-semibold">{{ r.exam_name }}</td>
+                            <td><code>{{ r.course_code }}</code></td>
+                            <td>{{ r.marks_obtained }} / {{ r.max_marks }}</td>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ r.grade }}</span></td>
+                            <td>
+                                <span class="badge {% if r.status == 'Pass' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                                    {{ r.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No examination results available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Fees Summary -->
+        <div class="cms-card overflow-hidden">
+            <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Fee Records</span>
+                <a href="{{ url_for('fees.add') }}" class="btn btn-sm btn-outline-primary">Add Fee</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Fee Title</th>
+                            <th>Term</th>
+                            <th>Total</th>
+                            <th>Paid</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in fees %}
+                        <tr>
+                            <td class="fw-semibold">{{ f.fee_title }}</td>
+                            <td>{{ f.academic_term }}</td>
+                            <td>${{ "{:,.2f}".format(f.total_amount) }}</td>
+                            <td class="text-success">${{ "{:,.2f}".format(f.paid_amount) }}</td>
+                            <td>
+                                <span class="badge {% if f.status == 'Paid' %}bg-success-subtle text-success{% elif f.status == 'Partial' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %}">
+                                    {{ f.status }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('fees.pay', fee_id=f.id) }}" class="btn btn-sm btn-outline-primary">
+                                    Payments
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No fee records found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

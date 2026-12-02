@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Students - EduPulse CMS{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+{% block page_subtitle %}Search, filter, enroll, and manage student profiles{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Search Students</label>
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Student ID, name, email, or phone">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Department</label>
+            <select name="department" class="form-select">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                    <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All</option>
+                {% for st in ['Active', 'Inactive', 'Graduated'] %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+            <a href="{{ url_for('students.index') }}" class="btn btn-outline-secondary">Reset</a>
+            <a href="{{ url_for('students.add') }}" class="btn btn-success">
+                <i class="bi bi-plus-lg"></i> Add
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Student Directory ({{ students|length }})</span>
+        <a href="{{ url_for('students.add') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus me-1"></i>New Student
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Full Name</th>
+                    <th>Department</th>
+                    <th>Semester</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td><code>{{ s.student_code }}</code></td>
+                    <td>
+                        <a href="{{ url_for('students.view', student_id=s.id) }}" class="fw-semibold text-decoration-none">
+                            {{ s.full_name }}
+                        </a>
+                    </td>
+                    <td>{{ s.department }}</td>
+                    <td>Sem {{ s.semester }}</td>
+                    <td>
+                        <div class="small">{{ s.email }}</div>
+                        <div class="small text-muted">{{ s.phone }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if s.status == 'Active' %}bg-success-subtle text-success{% elif s.status == 'Graduated' %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                            {{ s.status }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('students.view', student_id=s.id) }}" class="btn btn-sm btn-outline-primary" title="View Details">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{{ url_for('students.edit', student_id=s.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-action="{{ url_for('students.delete', student_id=s.id) }}"
+                                data-name="{{ s.full_name }} ({{ s.student_code }})" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                        No students matched your criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - EduPulse CMS{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block page_subtitle %}Overview of students, faculty, courses, attendance &amp; finances{% endblock %}
+
+{% block content %}
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Total Students</div>
+                <div class="h3 fw-bold mb-0 mt-1">{{ student_stats.total or 0 }}</div>
+                <small class="text-primary">{{ student_stats.active_count or 0 }} active enrolled</small>
+            </div>
+            <div class="cms-stat-icon bg-blue-soft">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Faculty Members</div>
+                <div class="h3 fw-bold mb-0 mt-1">{{ faculty_stats.total or 0 }}</div>
+                <small class="text-muted">{{ faculty_stats.active_count or 0 }} currently active</small>
+            </div>
+            <div class="cms-stat-icon bg-indigo-soft">
+                <i class="bi bi-person-badge-fill"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Courses &amp; Attendance</div>
+                <div class="h3 fw-bold mb-0 mt-1">{{ course_stats.total or 0 }} Courses</div>
+                <small class="text-success fw-semibold">{{ attendance_rate }}% avg attendance</small>
+            </div>
+            <div class="cms-stat-icon bg-teal-soft">
+                <i class="bi bi-journal-bookmark-fill"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold">Pending Fees</div>
+                <div class="h3 fw-bold mb-0 mt-1">${{ "{:,.2f}".format(fee_stats.total_pending or 0) }}</div>
+                <small class="text-muted">{{ fee_stats.pending_records or 0 }} unpaid/partial invoices</small>
+            </div>
+            <div class="cms-stat-icon bg-amber-soft">
+                <i class="bi bi-wallet2"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="cms-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Students by Department</h6>
+                <a href="{{ url_for('students.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div style="height: 260px;">
+                <canvas id="deptChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+        <div class="cms-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Attendance Breakdown</h6>
+            <div style="height: 260px;">
+                <canvas id="attendanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+        <div class="cms-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Fee Invoices ($)</h6>
+            <div style="height: 260px;">
+                <canvas id="feeChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Tables Row -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="cms-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Recently Enrolled Students</h6>
+                <a href="{{ url_for('students.add') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Add Student
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_students %}
+                        <tr>
+                            <td><code>{{ s.student_code }}</code></td>
+                            <td>
+                                <a href="{{ url_for('students.view', student_id=s.id) }}" class="fw-semibold text-decoration-none">
+                                    {{ s.full_name }}
+                                </a>
+                            </td>
+                            <td>{{ s.department }}</td>
+                            <td>
+                                <span class="badge {% if s.status == 'Active' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                    {{ s.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No students found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="cms-card overflow-hidden h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">Recent Fee Payments</h6>
+                <a href="{{ url_for('fees.history') }}" class="btn btn-sm btn-outline-primary">Full History</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Fee Item</th>
+                            <th>Method</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in recent_payments %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ p.full_name }}</div>
+                                <small class="text-muted">{{ p.student_code }}</small>
+                            </td>
+                            <td>{{ p.fee_title }}</td>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ p.payment_method }}</span></td>
+                            <td class="text-end fw-bold text-success">${{ "{:,.2f}".format(p.amount) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No payments recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const chartData = {{ chart_data | tojson }};
+
+    const deptCtx = document.getElementById("deptChart");
+    if (deptCtx) {
+        new Chart(deptCtx, {
+            type: "bar",
+            data: {
+                labels: chartData.dept_labels,
+                datasets: [{
+                    label: "Students",
+                    data: chartData.dept_counts,
+                    backgroundColor: "#2563eb",
+                    borderRadius: 6,
+                    maxBarThickness: 42
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    const attCtx = document.getElementById("attendanceChart");
+    if (attCtx) {
+        new Chart(attCtx, {
+            type: "doughnut",
+            data: {
+                labels: ["Present", "Late", "Absent"],
+                datasets: [{
+                    data: chartData.att_counts,
+                    backgroundColor: ["#16a34a", "#f59e0b", "#dc2626"],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+                cutout: "65%"
+            }
+        });
+    }
+
+    const feeCtx = document.getElementById("feeChart");
+    if (feeCtx) {
+        new Chart(feeCtx, {
+            type: "doughnut",
+            data: {
+                labels: chartData.fee_labels,
+                datasets: [{
+                    data: chartData.fee_amounts,
+                    backgroundColor: ["#1d4ed8", "#3b82f6", "#93c5fd"],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+                cutout: "65%"
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

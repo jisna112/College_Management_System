@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Record Payment - {{ fee.fee_title }}{% endblock %}
+{% block page_title %}Fee Payment &amp; Ledger{% endblock %}
+{% block page_subtitle %}{{ fee.full_name }} ({{ fee.student_code }}) &bull; {{ fee.fee_title }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('fees.index') }}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Fee Management
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="cms-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Invoice Summary</h6>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Student</dt>
+                <dd class="col-7 fw-semibold">{{ fee.full_name }} ({{ fee.student_code }})</dd>
+
+                <dt class="col-5 text-muted">Fee Title</dt>
+                <dd class="col-7">{{ fee.fee_title }} ({{ fee.academic_term }})</dd>
+
+                <dt class="col-5 text-muted">Total Amount</dt>
+                <dd class="col-7 fw-semibold">${{ "{:,.2f}".format(fee.total_amount) }}</dd>
+
+                <dt class="col-5 text-muted">Paid So Far</dt>
+                <dd class="col-7 text-success fw-semibold">${{ "{:,.2f}".format(fee.paid_amount) }}</dd>
+
+                <dt class="col-5 text-muted">Pending Balance</dt>
+                <dd class="col-7 text-danger fw-bold">${{ "{:,.2f}".format(fee.pending_amount) }}</dd>
+
+                <dt class="col-5 text-muted">Status</dt>
+                <dd class="col-7">
+                    <span class="badge {% if fee.status == 'Paid' %}bg-success-subtle text-success{% elif fee.status == 'Partial' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %}">
+                        {{ fee.status }}
+                    </span>
+                </dd>
+            </dl>
+        </div>
+
+        {% if fee.pending_amount > 0 %}
+        <div class="cms-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-cash-stack text-primary me-2"></i>Record New Payment</h6>
+            <form method="POST" class="needs-validation" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Payment Amount ($) *</label>
+                    <input type="number" step="0.01" min="0.01" max="{{ fee.pending_amount }}"
+                           name="amount" class="form-control" value="{{ fee.pending_amount }}" required>
+                    <div class="form-text">Max payable: ${{ "{:,.2f}".format(fee.pending_amount) }}</div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Payment Date *</label>
+                        <input type="date" name="payment_date" class="form-control" value="{{ today }}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Method *</label>
+                        <select name="payment_method" class="form-select" required>
+                            {% for m in ['Bank Transfer', 'Card', 'UPI', 'Cash', 'Cheque'] %}
+                                <option value="{{ m }}">{{ m }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Reference / Receipt No.</label>
+                    <input type="text" name="reference_no" class="form-control" placeholder="TXN-2026-XXXX">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Notes</label>
+                    <input type="text" name="notes" class="form-control" placeholder="Optional remarks">
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check2-circle me-1"></i>Record Payment
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <div class="alert alert-success border-0 shadow-sm">
+            <i class="bi bi-check-circle-fill me-2"></i>This invoice has been paid in full.
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-7">
+        <div class="cms-card overflow-hidden">
+            <div class="px-4 py-3 border-bottom fw-bold">Payment History for This Invoice</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payments %}
+                        <tr>
+                            <td>{{ p.payment_date }}</td>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ p.payment_method }}</span></td>
+                            <td>
+                                <div>{{ p.reference_no or '-' }}</div>
+                                {% if p.notes %}<small class="text-muted">{{ p.notes }}</small>{% endif %}
+                            </td>
+                            <td class="text-end fw-bold text-success">${{ "{:,.2f}".format(p.amount) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No payments recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

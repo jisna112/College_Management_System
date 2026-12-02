@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} Student - EduPulse CMS{% endblock %}
+{% block page_title %}{{ 'Edit Student' if mode == 'edit' else 'Add New Student' }}{% endblock %}
+{% block page_subtitle %}Enter complete student identification, contact, and academic details{% endblock %}
+
+{% block content %}
+<div class="cms-card p-4" style="max-width: 860px;">
+    <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Student ID *</label>
+                <input type="text" name="student_code" class="form-control" maxlength="30"
+                       value="{{ student.student_code or '' }}" placeholder="e.g. STU2026009" required>
+                <div class="invalid-feedback">Student ID is required.</div>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Full Name *</label>
+                <input type="text" name="full_name" class="form-control"
+                       value="{{ student.full_name or '' }}" placeholder="Enter full name" required>
+                <div class="invalid-feedback">Full name is required.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Email Address *</label>
+                <input type="email" name="email" class="form-control"
+                       value="{{ student.email or '' }}" placeholder="student@college.edu" required>
+                <div class="invalid-feedback">Please provide a valid email address.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Phone Number *</label>
+                <input type="text" name="phone" class="form-control"
+                       value="{{ student.phone or '' }}" placeholder="+1-555-0299" required>
+                <div class="invalid-feedback">Phone number is required.</div>
+            </div>
+
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Department *</label>
+                <select name="department" class="form-select" required>
+                    <option value="">Select department...</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept }}" {% if student.department == dept %}selected{% endif %}>{{ dept }}</option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please select a department.</div>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Semester *</label>
+                <input type="number" name="semester" class="form-control" min="1" max="12"
+                       value="{{ student.semester or 1 }}" required>
+                <div class="invalid-feedback">1 - 12</div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Enrollment Date *</label>
+                <input type="date" name="enrollment_date" class="form-control"
+                       value="{{ student.enrollment_date or '' }}" required>
+                <div class="invalid-feedback">Required.</div>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Status *</label>
+                <select name="status" class="form-select" required>
+                    {% for st in ['Active', 'Inactive', 'Graduated'] %}
+                        <option value="{{ st }}" {% if student.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold">Address *</label>
+                <textarea name="address" class="form-control" rows="2" placeholder="Street, City, State" required>{{ student.address or '' }}</textarea>
+                <div class="invalid-feedback">Address is required.</div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-check2-circle me-1"></i>{{ 'Update Student' if mode == 'edit' else 'Save Student' }}
+            </button>
+            <a href="{{ url_for('students.index') }}" class="btn btn-light border px-4">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

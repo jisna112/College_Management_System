@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} Examination - EduPulse CMS{% endblock %}
+{% block page_title %}{{ 'Edit Examination' if mode == 'edit' else 'Schedule New Examination' }}{% endblock %}
+{% block page_subtitle %}Configure exam details, maximum marks, and passing threshold{% endblock %}
+
+{% block content %}
+<div class="cms-card p-4" style="max-width: 780px;">
+    <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Examination Name *</label>
+                <input type="text" name="exam_name" class="form-control"
+                       value="{{ exam.exam_name or '' }}" placeholder="e.g. Final Theory Examination" required>
+                <div class="invalid-feedback">Examination name is required.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Exam Type *</label>
+                <select name="exam_type" class="form-select" required>
+                    {% for t in ['Midterm', 'Final', 'Quiz', 'Practical'] %}
+                        <option value="{{ t }}" {% if exam.exam_type == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Course *</label>
+                <select name="course_id" class="form-select" required>
+                    <option value="">Select course...</option>
+                    {% for c in courses %}
+                        <option value="{{ c.id }}" {% if exam.course_id == c.id %}selected{% endif %}>
+                            {{ c.course_code }} - {{ c.course_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please select a course.</div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Exam Date *</label>
+                <input type="date" name="exam_date" class="form-control" value="{{ exam.exam_date or '' }}" required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Maximum Marks *</label>
+                <input type="number" step="0.5" min="1" max="1000" name="max_marks" class="form-control"
+                       value="{{ exam.max_marks or 100 }}" required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Passing Marks *</label>
+                <input type="number" step="0.5" min="0" max="1000" name="passing_marks" class="form-control"
+                       value="{{ exam.passing_marks or 40 }}" required>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-check2-circle me-1"></i>{{ 'Update Exam' if mode == 'edit' else 'Create Exam' }}
+            </button>
+            <a href="{{ url_for('exams.index') }}" class="btn btn-light border px-4">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

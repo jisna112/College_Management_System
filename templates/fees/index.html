@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Fee Management - EduPulse CMS{% endblock %}
+{% block page_title %}Fee Management{% endblock %}
+{% block page_subtitle %}Track tuition invoices, pending balances, and record payments{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card">
+            <div class="text-muted small fw-semibold">Total Billed</div>
+            <div class="h4 fw-bold mb-0 mt-1">${{ "{:,.2f}".format(summary.total_billed or 0) }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card">
+            <div class="text-muted small fw-semibold">Total Collected</div>
+            <div class="h4 fw-bold text-success mb-0 mt-1">${{ "{:,.2f}".format(summary.total_collected or 0) }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card">
+            <div class="text-muted small fw-semibold">Total Pending</div>
+            <div class="h4 fw-bold text-danger mb-0 mt-1">${{ "{:,.2f}".format(summary.total_pending or 0) }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cms-stat-card">
+            <div class="text-muted small fw-semibold">Pending Invoices</div>
+            <div class="h4 fw-bold text-primary mb-0 mt-1">{{ summary.pending_count or 0 }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold text-muted">Search Fee Records</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Student ID, name, fee title, or term">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for st in ['Pending', 'Partial', 'Paid'] %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('fees.index') }}" class="btn btn-outline-secondary">Reset</a>
+            <a href="{{ url_for('fees.add') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Add Fee</a>
+        </div>
+    </form>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Student Fee Invoices ({{ fees|length }})</span>
+        <a href="{{ url_for('fees.history') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-clock-history me-1"></i>Payment History
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Fee Title &amp; Term</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Pending</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in fees %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('students.view', student_id=f.student_id) }}" class="fw-semibold text-decoration-none">
+                            {{ f.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ f.student_code }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ f.fee_title }}</div>
+                        <small class="text-muted">{{ f.academic_term }}</small>
+                    </td>
+                    <td>${{ "{:,.2f}".format(f.total_amount) }}</td>
+                    <td class="text-success">${{ "{:,.2f}".format(f.paid_amount) }}</td>
+                    <td class="fw-bold {% if f.pending_amount > 0 %}text-danger{% else %}text-muted{% endif %}">
+                        ${{ "{:,.2f}".format(f.pending_amount) }}
+                    </td>
+                    <td>{{ f.due_date }}</td>
+                    <td>
+                        <span class="badge {% if f.status == 'Paid' %}bg-success-subtle text-success{% elif f.status == 'Partial' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %}">
+                            {{ f.status }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('fees.pay', fee_id=f.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-cash-coin"></i> {{ 'History' if f.status == 'Paid' else 'Pay' }}
+                        </a>
+                        <a href="{{ url_for('fees.edit', fee_id=f.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-action="{{ url_for('fees.delete', fee_id=f.id) }}"
+                                data-name="fee record '{{ f.fee_title }}' for {{ f.full_name }}" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-5">No fee records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

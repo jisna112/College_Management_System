@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Attendance Reports - EduPulse CMS{% endblock %}
+{% block page_title %}Attendance Reports{% endblock %}
+{% block page_subtitle %}Percentage breakdown and daily attendance logs{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Course</label>
+            <select name="course_id" class="form-select">
+                <option value="">All Courses</option>
+                {% for c in courses %}
+                    <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>
+                        {{ c.course_code }} - {{ c.course_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Student</label>
+            <select name="student_id" class="form-select">
+                <option value="">All Students</option>
+                {% for s in students %}
+                    <option value="{{ s.id }}" {% if selected_student_id == s.id %}selected{% endif %}>
+                        {{ s.student_code }} - {{ s.full_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">From Date</label>
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">To Date</label>
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Apply</button>
+            <a href="{{ url_for('attendance.reports') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Percentage Summary Table -->
+<div class="cms-card overflow-hidden mb-4">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Student Attendance Percentage Summary</span>
+        <a href="{{ url_for('attendance.mark') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i>Mark Attendance
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Total</th>
+                    <th>Present</th>
+                    <th>Late</th>
+                    <th>Absent</th>
+                    <th style="min-width: 180px;">Attendance %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('students.view', student_id=row.student_id) }}" class="fw-semibold text-decoration-none">
+                            {{ row.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ row.student_code }}</div>
+                    </td>
+                    <td><code>{{ row.course_code }}</code> {{ row.course_name }}</td>
+                    <td>{{ row.total_classes }}</td>
+                    <td class="text-success fw-semibold">{{ row.present_count }}</td>
+                    <td class="text-warning fw-semibold">{{ row.late_count }}</td>
+                    <td class="text-danger fw-semibold">{{ row.absent_count }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 8px;">
+                                <div class="progress-bar {% if row.attendance_pct >= 75 %}bg-primary{% else %}bg-danger{% endif %}"
+                                     style="width: {{ row.attendance_pct }}%;"></div>
+                            </div>
+                            <span class="fw-bold small {% if row.attendance_pct < 75 %}text-danger{% else %}text-primary{% endif %}">
+                                {{ row.attendance_pct }}%
+                            </span>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No attendance summary available for the selected filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Detailed Daily Log -->
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom fw-bold">Daily Attendance Log (Latest 100 Entries)</div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.attendance_date }}</td>
+                    <td><strong>{{ log.full_name }}</strong> <small class="text-muted">({{ log.student_code }})</small></td>
+                    <td><code>{{ log.course_code }}</code> {{ log.course_name }}</td>
+                    <td>
+                        <span class="badge {% if log.status == 'Present' %}bg-success-subtle text-success{% elif log.status == 'Late' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %}">
+                            {{ log.status }}
+                        </span>
+                    </td>
+                    <td class="text-muted small">{{ log.remarks or '-' }}</td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-action="{{ url_for('attendance.delete_log', att_id=log.id) }}"
+                                data-name="attendance record for {{ log.full_name }} on {{ log.attendance_date }}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No daily logs found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

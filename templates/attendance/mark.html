@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance - EduPulse CMS{% endblock %}
+{% block page_title %}Mark Daily Attendance{% endblock %}
+{% block page_subtitle %}Select a course and date to record student attendance{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold text-muted">Course</label>
+            <select name="course_id" class="form-select" required>
+                {% for c in courses %}
+                    <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>
+                        {{ c.course_code }} - {{ c.course_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Attendance Date</label>
+            <input type="date" name="attendance_date" value="{{ selected_date }}" class="form-control" required>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+                <i class="bi bi-arrow-repeat me-1"></i>Load Roster
+            </button>
+            <a href="{{ url_for('attendance.reports') }}" class="btn btn-outline-primary">Reports</a>
+        </div>
+    </form>
+</div>
+
+{% if selected_course %}
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <span class="fw-bold">{{ selected_course.course_code }} - {{ selected_course.course_name }}</span>
+            <span class="badge bg-primary-subtle text-primary ms-2">{{ selected_date }}</span>
+        </div>
+        {% if students %}
+        <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn btn-outline-success" data-mark-all="Present">All Present</button>
+            <button type="button" class="btn btn-outline-warning" data-mark-all="Late">All Late</button>
+            <button type="button" class="btn btn-outline-danger" data-mark-all="Absent">All Absent</button>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if students %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="course_id" value="{{ selected_course.id }}">
+        <input type="hidden" name="attendance_date" value="{{ selected_date }}">
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Department</th>
+                        <th>Attendance Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    {% set st = s.existing_status or 'Present' %}
+                    <tr>
+                        <td><code>{{ s.student_code }}</code></td>
+                        <td class="fw-semibold">{{ s.full_name }}</td>
+                        <td>{{ s.department }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <input type="radio" class="btn-check" name="status_{{ s.id }}" id="p_{{ s.id }}" value="Present" {% if st == 'Present' %}checked{% endif %}>
+                                <label class="btn btn-outline-success" for="p_{{ s.id }}">Present</label>
+
+                                <input type="radio" class="btn-check" name="status_{{ s.id }}" id="l_{{ s.id }}" value="Late" {% if st == 'Late' %}checked{% endif %}>
+                                <label class="btn btn-outline-warning" for="l_{{ s.id }}">Late</label>
+
+                                <input type="radio" class="btn-check" name="status_{{ s.id }}" id="a_{{ s.id }}" value="Absent" {% if st == 'Absent' %}checked{% endif %}>
+                                <label class="btn btn-outline-danger" for="a_{{ s.id }}">Absent</label>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ s.id }}" value="{{ s.existing_remarks or '' }}"
+                                   class="form-control form-control-sm" placeholder="Optional note">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-3 px-4 border-top bg-light d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-check2-all me-1"></i>Save Attendance
+            </button>
+        </div>
+    </form>
+    {% else %}
+    <div class="p-5 text-center text-muted">
+        No students are enrolled in this course yet.
+        <a href="{{ url_for('courses.assign', course_id=selected_course.id) }}" class="d-block mt-2">Enroll students now &rarr;</a>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

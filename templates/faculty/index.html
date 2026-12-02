@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Faculty - EduPulse CMS{% endblock %}
+{% block page_title %}Faculty Management{% endblock %}
+{% block page_subtitle %}Manage professors, instructors, and their course assignments{% endblock %}
+
+{% block content %}
+<div class="cms-card p-3 p-md-4 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Search Faculty</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Faculty ID, name, email, designation">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted">Department</label>
+            <select name="department" class="form-select">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                    <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All</option>
+                {% for st in ['Active', 'On Leave', 'Inactive'] %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+            <a href="{{ url_for('faculty.index') }}" class="btn btn-outline-secondary">Reset</a>
+            <a href="{{ url_for('faculty.add') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Add</a>
+        </div>
+    </form>
+</div>
+
+<div class="cms-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Faculty Directory ({{ faculty_list|length }})</span>
+        <a href="{{ url_for('faculty.add') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus me-1"></i>Add Faculty
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Faculty ID</th>
+                    <th>Name &amp; Qualification</th>
+                    <th>Department</th>
+                    <th>Assigned Courses</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in faculty_list %}
+                <tr>
+                    <td><code>{{ f.faculty_code }}</code></td>
+                    <td>
+                        <div class="fw-semibold">{{ f.full_name }}</div>
+                        <small class="text-muted">{{ f.designation }} &bull; {{ f.qualification }}</small>
+                    </td>
+                    <td>{{ f.department }}</td>
+                    <td>
+                        {% if f.assigned_courses %}
+                            <span class="badge bg-primary-subtle text-primary">{{ f.assigned_courses }}</span>
+                        {% else %}
+                            <span class="text-muted small">None assigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="small">{{ f.email }}</div>
+                        <div class="small text-muted">{{ f.phone }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if f.status == 'Active' %}bg-success-subtle text-success{% elif f.status == 'On Leave' %}bg-warning-subtle text-warning{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                            {{ f.status }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('faculty.edit', faculty_id=f.id) }}" class="btn btn-sm btn-outline-primary" title="Edit & Assign Courses">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-action="{{ url_for('faculty.delete', faculty_id=f.id) }}"
+                                data-name="{{ f.full_name }} ({{ f.faculty_code }})" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-5">No faculty members found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
